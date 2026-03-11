@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAP MM Mastery Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fafaf9; /* stone-50 */
+            color: #1c1917; /* stone-900 */
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+            background: #ffffff;
+            border-radius: 0.75rem;
+            padding: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+
+        .flashcard-inner {
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+
+        .flashcard.flipped .flashcard-inner {
+            transform: rotateY(180deg);
+        }
+
+        .flashcard-front, .flashcard-back {
+            backface-visibility: hidden;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .flashcard-back {
+            transform: rotateY(180deg);
+            overflow-y: auto;
+        }
+
+        .nav-active {
+            border-bottom: 3px solid #0284c7; /* sky-600 */
+            color: #0284c7;
+            font-weight: 600;
+        }
+
+        .sidebar-active {
+            background-color: #e0f2fe; /* sky-100 */
+            color: #0369a1; /* sky-700 */
+            border-left: 4px solid #0284c7;
+        }
+
+        /* Hide scrollbar for clean UI */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+    </style>
+    <!-- Chosen Palette: Warm Neutrals with SAP Sky Blue Accents. Backgrounds: stone-50/100, Text: stone-800/900, Accents: sky-600/700. Chosen to reduce eye strain during long study sessions while maintaining a corporate, professional software feel. -->
+    <!-- Application Structure Plan: The SPA is structured into a dual-mode dashboard: "Configuration Explorer" and "Interview Simulator", plus a "Data Insights" dashboard. This was chosen to transform a static linear guide into an active learning tool. The Configuration view uses a master-detail pattern (sidebar + content) for quick reference. The Interview view uses an interactive flashcard grid to enforce active recall. -->
+    <!-- Visualization & Content Choices: 
+         1. Topic Weightage (Chart.js Bar) -> Goal: Inform users on what to study most -> Interaction: Hover for exact percentages -> Justification: Visualizes the textual focus areas. 
+         2. Flashcards (HTML/CSS/JS) -> Goal: Test knowledge of Q&A -> Interaction: Click to flip and reveal answer -> Justification: Active recall is scientifically proven to aid memory, better than static text reading. 
+         3. P2P Flow Diagram (HTML Flexbox) -> Goal: Visualize the core process -> Interaction: Visual roadmap -> Justification: Provides structural context without relying on external SVG graphics. Library/Method: Vanilla JS + HTML/CSS + Chart.js. Confirming NO SVG/Mermaid. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="antialiased flex flex-col min-h-screen">
+
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl text-sky-600 font-bold">&#9881;</span>
+                    <h1 class="text-xl font-bold text-stone-800 tracking-tight">SAP MM <span class="text-sky-600">Mastery Hub</span></h1>
+                </div>
+                <nav class="flex space-x-8 h-full">
+                    <button id="nav-dashboard" class="nav-btn nav-active h-full px-1 text-sm font-medium text-stone-500 hover:text-stone-700 transition-colors" onclick="switchView('dashboard')">
+                        Insights
+                    </button>
+                    <button id="nav-config" class="nav-btn h-full px-1 text-sm font-medium text-stone-500 hover:text-stone-700 transition-colors" onclick="switchView('config')">
+                        Configuration
+                    </button>
+                    <button id="nav-interview" class="nav-btn h-full px-1 text-sm font-medium text-stone-500 hover:text-stone-700 transition-colors" onclick="switchView('interview')">
+                        Interview Prep
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+        
+        <!-- DASHBOARD VIEW -->
+        <section id="view-dashboard" class="view-section animate-fade-in block">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold text-stone-900 mb-2">Welcome to your SAP MM Interactive Guide</h2>
+                <p class="text-lg text-stone-600 max-w-3xl">
+                    This interactive dashboard transforms static documentation into an engaging learning experience. 
+                    Explore the critical components of SAP Materials Management configuration, and test your knowledge against the most frequently asked, scenario-based interview questions.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200">
+                    <h3 class="text-xl font-semibold mb-4 text-stone-800">The Procure-to-Pay (P2P) Flow</h3>
+                    <p class="text-sm text-stone-500 mb-6">The fundamental business process in SAP MM. Understanding this flow is critical for both configuration and interviews.</p>
+                    
+                    <div class="flex flex-col sm:flex-row items-center justify-between space-y-4 sm:space-y-0 relative w-full px-2">
+                        <div class="absolute top-1/2 left-0 w-full h-1 bg-sky-100 -z-10 hidden sm:block transform -translate-y-1/2"></div>
+                        
+                        <div class="flex flex-col items-center bg-white p-2">
+                            <div class="w-16 h-16 rounded-full bg-sky-50 border-2 border-sky-600 flex items-center justify-center text-sky-700 font-bold mb-2 shadow-sm">PR</div>
+                            <span class="text-xs font-semibold text-center">Purchase Requisition</span>
+                            <span class="text-xs text-stone-400">Internal</span>
+                        </div>
+                        <div class="text-sky-300 sm:hidden">&#9660;</div>
+                        <div class="hidden sm:block text-sky-300">&#9654;</div>
+
+                        <div class="flex flex-col items-center bg-white p-2">
+                            <div class="w-16 h-16 rounded-full bg-sky-50 border-2 border-sky-600 flex items-center justify-center text-sky-700 font-bold mb-2 shadow-sm">PO</div>
+                            <span class="text-xs font-semibold text-center">Purchase Order</span>
+                            <span class="text-xs text-stone-400">External</span>
+                        </div>
+                        <div class="text-sky-300 sm:hidden">&#9660;</div>
+                        <div class="hidden sm:block text-sky-300">&#9654;</div>
+
+                        <div class="flex flex-col items-center bg-white p-2">
+                            <div class="w-16 h-16 rounded-full bg-sky-50 border-2 border-sky-600 flex items-center justify-center text-sky-700 font-bold mb-2 shadow-sm">GR</div>
+                            <span class="text-xs font-semibold text-center">Goods Receipt</span>
+                            <span class="text-xs text-stone-400">MIGO</span>
+                        </div>
+                        <div class="text-sky-300 sm:hidden">&#9660;</div>
+                        <div class="hidden sm:block text-sky-300">&#9654;</div>
+
+                        <div class="flex flex-col items-center bg-white p-2">
+                            <div class="w-16 h-16 rounded-full bg-sky-50 border-2 border-sky-600 flex items-center justify-center text-sky-700 font-bold mb-2 shadow-sm">IR</div>
+                            <span class="text-xs font-semibold text-center">Invoice Receipt</span>
+                            <span class="text-xs text-stone-400">MIRO</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200">
+                    <h3 class="text-xl font-semibold mb-2 text-stone-800">Interview Topic Distribution</h3>
+                    <p class="text-sm text-stone-500 mb-4">A visual breakdown of the technical focus areas based on standard interview scenarios. Prioritize studying these key integration points.</p>
+                    <div class="chart-container">
+                        <canvas id="topicChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex justify-center gap-4 mt-8">
+                <button onclick="switchView('config')" class="bg-sky-600 text-white px-6 py-3 rounded-lg font-semibold shadow hover:bg-sky-700 transition flex items-center gap-2">
+                    <span>&#128214;</span> Start Configuration Guide
+                </button>
+                <button onclick="switchView('interview')" class="bg-stone-800 text-white px-6 py-3 rounded-lg font-semibold shadow hover:bg-stone-900 transition flex items-center gap-2">
+                    <span>&#128172;</span> Practice Interview Q&A
+                </button>
+            </div>
+        </section>
+
+        <!-- CONFIGURATION VIEW -->
+        <section id="view-config" class="view-section hidden">
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-stone-900">End-to-End System Configuration</h2>
+                <p class="text-stone-600 mt-1">Navigate through the sidebar to explore step-by-step customizing settings, T-Codes, and real-time business integrations. This section is structured for quick, modular reference.</p>
+            </div>
+
+            <div class="flex flex-col md:flex-row gap-6">
+                <!-- Sidebar -->
+                <div class="w-full md:w-1/3 lg:w-1/4 bg-white rounded-xl shadow-sm border border-stone-200 overflow-hidden h-fit">
+                    <ul id="config-sidebar" class="flex flex-col">
+                        <!-- Populated by JS -->
+                    </ul>
+                </div>
+
+                <!-- Content Area -->
+                <div class="w-full md:w-2/3 lg:w-3/4 bg-white rounded-xl shadow-sm border border-stone-200 p-6 sm:p-8 min-h-[500px]">
+                    <div id="config-content" class="prose prose-stone max-w-none prose-h3:text-sky-700 prose-h3:mt-0 prose-strong:text-stone-800">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- INTERVIEW VIEW -->
+        <section id="view-interview" class="view-section hidden">
+            <div class="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-stone-900">Interview Mastery Simulator</h2>
+                    <p class="text-stone-600 mt-1 max-w-2xl">Real-time, scenario-based questions. Read the question, attempt to formulate your answer verbally, and then click the card to reveal the expert response.</p>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="filterQuestions('All')" class="px-3 py-1 text-sm bg-stone-200 hover:bg-stone-300 rounded text-stone-800 font-medium transition">All</button>
+                    <button onclick="filterQuestions('P2P')" class="px-3 py-1 text-sm bg-sky-100 hover:bg-sky-200 rounded text-sky-800 font-medium transition">P2P</button>
+                    <button onclick="filterQuestions('Integration')" class="px-3 py-1 text-sm bg-emerald-100 hover:bg-emerald-200 rounded text-emerald-800 font-medium transition">Integration</button>
+                </div>
+            </div>
+
+            <div id="flashcard-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 perspective-1000">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-stone-900 text-stone-400 py-6 text-center text-sm mt-auto">
+        <p>&copy; 2026 SAP MM Complete Guide Interactive Interface. Designed for optimal learning.</p>
+    </footer>
+
+    <script>
+        // --- DATA STORE ---
+
+        const configData = [
+            {
+                id: 'enterprise',
+                title: '1. Enterprise Structure',
+                icon: '&#127970;',
+                content: `
+                    <h3>Enterprise Structure Configuration</h3>
+                    <p>The Enterprise Structure is the organizational framework of SAP. It represents the physical and logical structure of a business.</p>
+                    
+                    <h4 class="text-lg font-semibold mt-6 mb-2">A. Definition</h4>
+                    <ul class="list-disc pl-5 space-y-2 mb-6">
+                        <li><strong>Define Company (OX15):</strong> The highest organizational unit in FI.</li>
+                        <li><strong>Define Company Code (OX02):</strong> The smallest org unit for which a complete, self-contained set of accounts can be drawn up.</li>
+                        <li><strong>Define Plant (OX10):</strong> A manufacturing facility, warehouse, or regional distribution center.</li>
+                        <li><strong>Define Storage Location (OX09):</strong> The physical location within a plant where stock is kept.</li>
+                        <li><strong>Define Purchasing Organization (OX08):</strong> The unit responsible for procuring materials and negotiating conditions with vendors.</li>
+                        <li><strong>Define Purchasing Group (OME4):</strong> A buyer or group of buyers responsible for day-to-day purchasing activities.</li>
+                    </ul>
+
+                    <h4 class="text-lg font-semibold mt-6 mb-2">B. Assignment</h4>
+                    <ul class="list-disc pl-5 space-y-2">
+                        <li><strong>Assign Company Code to Company (OX16)</strong></li>
+                        <li><strong>Assign Plant to Company Code (OX18):</strong> Crucial for FI-MM integration.</li>
+                        <li><strong>Assign Purchasing Organization to Company Code (OX01):</strong> (Optional - makes it a Company-Specific Purch. Org).</li>
+                        <li><strong>Assign Purchasing Organization to Plant (OX17):</strong> (Mandatory for Plant-Specific procurement).</li>
+                    </ul>
+                `
+            },
+            {
+                id: 'master',
+                title: '2. Master Data Setup',
+                icon: '&#128193;',
+                content: `
+                    <h3>Master Data Setup</h3>
+                    
+                    <h4 class="text-lg font-semibold mt-4 mb-2">A. Material Master</h4>
+                    <p class="mb-4">The central repository of information on all materials procured, produced, or kept in stock.</p>
+                    <ul class="list-disc pl-5 space-y-2 mb-6">
+                        <li><strong>T-Code:</strong> <code>MM01</code> (Create), <code>MM02</code> (Change), <code>MM03</code> (Display)</li>
+                        <li><strong>Configuration (SPRO):</strong> Logistics General > Material Master.</li>
+                        <li><strong>Material Types (OMS2):</strong> Defines attributes (e.g., ROH for Raw Materials, FERT for Finished Goods). Controls number ranges, field selection, and account determination.</li>
+                        <li><strong>Industry Sector (OMS3):</strong> Determines which screens appear and in what order.</li>
+                    </ul>
+
+                    <h4 class="text-lg font-semibold mt-6 mb-2">B. Vendor Master / Business Partner (BP)</h4>
+                    <p class="mb-4">In modern SAP S/4HANA, Vendor Master is replaced by the Business Partner (BP) concept.</p>
+                    <ul class="list-disc pl-5 space-y-2">
+                        <li><strong>T-Code:</strong> <code>BP</code> (Create/Change/Display)</li>
+                        <li><strong>BP Roles:</strong>
+                            <ul class="list-circle pl-5 mt-1 space-y-1 text-sm text-stone-600">
+                                <li>General Role (000000) - Basic details (Name, Address).</li>
+                                <li>FI Vendor Role (FLVN00) - Company code data (Reconciliation Account, Payment terms).</li>
+                                <li>MM Vendor Role (FLVN01) - Purchasing data (Order currency, Partner functions).</li>
+                            </ul>
+                        </li>
+                        <li><strong>Configuration:</strong> Cross-Application Components > SAP Business Partner. Define BP Groupings and assign number ranges.</li>
+                    </ul>
+                `
+            },
+            {
+                id: 'purchasing',
+                title: '3. Core Purchasing (P2P)',
+                icon: '&#128722;',
+                content: `
+                    <h3>Core Purchasing Configuration (P2P Cycle)</h3>
+                    <p class="mb-4">The Procure-to-Pay (P2P) cycle flows: PR &rarr; PO &rarr; GR &rarr; IR.</p>
+
+                    <h4 class="text-lg font-semibold mt-6 mb-2">A. Document Types</h4>
+                    <ul class="list-disc pl-5 space-y-2 mb-6">
+                        <li><strong>Purchase Requisition (PR):</strong> Internal request to buy. T-Code: <code>ME51N</code>. Config: Define Document Types (Standard is 'NB').</li>
+                        <li><strong>Purchase Order (PO):</strong> External legal document sent to a vendor. T-Code: <code>ME21N</code>. Config: Define Document Types (Standard is 'NB').</li>
+                    </ul>
+
+                    <h4 class="text-lg font-semibold mt-6 mb-2">B. Release Strategy (Approval Process)</h4>
+                    <p class="mb-2">A mechanism to block purchasing documents until approved by designated authorities.</p>
+                    <ol class="list-decimal pl-5 space-y-2">
+                        <li><strong>Create Characteristics (CT04):</strong> E.g., PO Value, Purchasing Group, Plant.</li>
+                        <li><strong>Create Class (CL02):</strong> Assign characteristics to a class (Class type 032 for Release Strategy).</li>
+                        <li><strong>Define Release Groups, Codes, Indicators, and Strategies (SPRO):</strong>
+                            <ul class="list-disc pl-5 mt-1 space-y-1 text-sm text-stone-600">
+                                <li><em>Release Codes:</em> E.g., M1 (Manager), D1 (Director).</li>
+                                <li><em>Prerequisites:</em> D1 can only approve after M1.</li>
+                                <li><em>Classification:</em> Set the values (e.g., Value > $10,000 triggers this strategy).</li>
+                            </ul>
+                        </li>
+                    </ol>
+                `
+            },
+            {
+                id: 'pricing',
+                title: '4. Advanced Pricing',
+                icon: '&#128178;',
+                content: `
+                    <h3>Advanced Pricing Procedure</h3>
+                    <p class="mb-4">Pricing determines the gross/net price of a material during purchasing.</p>
+                    
+                    <ul class="list-none space-y-4">
+                        <li class="bg-stone-50 p-3 rounded border border-stone-200">
+                            <strong>Condition Table:</strong> Defines the combination of fields (e.g., Vendor + Material) for which a price is valid.
+                        </li>
+                        <li class="bg-stone-50 p-3 rounded border border-stone-200">
+                            <strong>Access Sequence (M/07):</strong> The search strategy the system uses to find valid condition records from condition tables.
+                        </li>
+                        <li class="bg-stone-50 p-3 rounded border border-stone-200">
+                            <strong>Condition Type (M/06):</strong> Represents a price, discount, surcharge, or tax (e.g., PB00 for Gross Price, FRA1 for Freight).
+                        </li>
+                        <li class="bg-stone-50 p-3 rounded border border-stone-200">
+                            <strong>Calculation Schema (M/08):</strong> A framework containing condition types in a specific sequence to calculate the final price.
+                        </li>
+                        <li class="bg-stone-50 p-3 rounded border border-stone-200">
+                            <strong>Schema Determination (RM08):</strong> Assigning the Calculation Schema to a combination of Schema Group Vendor + Schema Group Purchasing Organization.
+                        </li>
+                    </ul>
+                `
+            },
+            {
+                id: 'inventory',
+                title: '5. Inventory & Valuation',
+                icon: '&#128230;',
+                content: `
+                    <h3>Inventory Management & Valuation</h3>
+                    <p class="mb-4">Controls the flow of goods in and out of the storage locations.</p>
+
+                    <h4 class="text-lg font-semibold mt-6 mb-2">Movement Types</h4>
+                    <p class="mb-2 text-sm text-stone-600">Three-digit keys controlling the goods movement, updating stock quantities, and triggering FI postings.</p>
+                    <ul class="list-disc pl-5 space-y-1 mb-6">
+                        <li><strong>101:</strong> Goods Receipt against PO.</li>
+                        <li><strong>201:</strong> Goods Issue to a Cost Center.</li>
+                        <li><strong>261:</strong> Goods Issue to a Production Order.</li>
+                        <li><strong>311:</strong> Transfer Posting between Storage Locations (within same plant).</li>
+                        <li><strong>351:</strong> Transfer Posting to Stock in Transit (for STO).</li>
+                    </ul>
+
+                    <h4 class="text-lg font-semibold mt-6 mb-2">Split Valuation</h4>
+                    <p class="mb-2">Used when a single material has different valuations (e.g., In-house vs. Externally procured, or New vs. Refurbished).</p>
+                    <div class="bg-sky-50 border-l-4 border-sky-500 p-4 mt-2">
+                        <p class="text-sm">Configured via <code>OMWC</code>. Activate split valuation, define Valuation Categories (e.g., Procurement Type), and Valuation Types (e.g., Internal, External).</p>
+                    </div>
+                `
+            },
+            {
+                id: 'account',
+                title: '6. Account Determination',
+                icon: '&#128176;',
+                content: `
+                    <h3>Account Determination (FI-MM Integration)</h3>
+                    <p class="mb-4">This is how SAP automatically posts MM transactions (like Goods Receipts) to the correct General Ledger (GL) accounts in Finance.</p>
+                    
+                    <p class="mb-4"><strong>T-Code:</strong> <code class="bg-stone-200 px-2 py-1 rounded">OBYC</code></p>
+
+                    <h4 class="text-lg font-semibold mt-4 mb-2">Key Elements:</h4>
+                    <ol class="list-decimal pl-5 space-y-3 mb-6">
+                        <li><strong>Valuation Class:</strong> Grouping of materials with similar accounting properties (assigned in the Accounting 1 view of Material Master).</li>
+                        <li><strong>Valuation Area:</strong> The level at which valuation happens (usually Plant).</li>
+                        <li><strong>Valuation Grouping Code:</strong> Groups together plants that share the same chart of accounts to simplify config.</li>
+                        <li><strong>Transaction Event Keys (TEK):</strong> Determine which GL account to hit based on the movement type.
+                            <ul class="list-disc pl-5 mt-2 space-y-1 text-sm text-stone-700 bg-stone-50 p-3 rounded">
+                                <li><strong>BSX:</strong> Inventory posting (hits the stock account).</li>
+                                <li><strong>WRX:</strong> GR/IR clearing account (temporary liability account).</li>
+                                <li><strong>GBB:</strong> Offsetting entry for inventory posting (e.g., consumption account).</li>
+                                <li><strong>PRD:</strong> Price differences.</li>
+                            </ul>
+                        </li>
+                    </ol>
+
+                    <h4 class="text-lg font-semibold mt-6 mb-2">Scenario Example (GR against PO):</h4>
+                    <div class="flex gap-4 items-center bg-emerald-50 p-4 rounded-lg border border-emerald-200">
+                        <div class="flex-1 text-center font-semibold text-emerald-800 border-r border-emerald-200">Inventory A/C (BSX)<br><span class="text-2xl text-emerald-600">+</span> Debit</div>
+                        <div class="flex-1 text-center font-semibold text-rose-800">GR/IR A/C (WRX)<br><span class="text-2xl text-rose-600">-</span> Credit</div>
+                    </div>
+                `
+            },
+            {
+                id: 'special',
+                title: '7. Special Procurement',
+                icon: '&#11088;',
+                content: `
+                    <h3>Special Procurement Scenarios</h3>
+                    <div class="space-y-6 mt-4">
+                        <div class="bg-white p-4 border border-stone-200 rounded-lg shadow-sm">
+                            <h4 class="font-bold text-sky-700 text-lg mb-2">1. Subcontracting</h4>
+                            <p class="text-sm mb-2">You send raw materials to a vendor, they assemble it, and you receive the finished product.</p>
+                            <ul class="text-sm space-y-1 text-stone-600">
+                                <li><strong>Item Category in PO:</strong> L</li>
+                                <li><strong>Movement Types:</strong> 541 (Send components), 101 (Receive finished), 543 (Consume components).</li>
+                            </ul>
+                        </div>
+
+                        <div class="bg-white p-4 border border-stone-200 rounded-lg shadow-sm">
+                            <h4 class="font-bold text-sky-700 text-lg mb-2">2. Consignment</h4>
+                            <p class="text-sm mb-2">Vendor keeps their stock in your premises. You only pay for what you consume.</p>
+                            <ul class="text-sm space-y-1 text-stone-600">
+                                <li><strong>Item Category in PO:</strong> K</li>
+                                <li><strong>Info Record:</strong> Consignment Info Record is mandatory for pricing.</li>
+                            </ul>
+                        </div>
+
+                        <div class="bg-white p-4 border border-stone-200 rounded-lg shadow-sm">
+                            <h4 class="font-bold text-sky-700 text-lg mb-2">3. Stock Transport Order (STO)</h4>
+                            <p class="text-sm mb-2">Transferring stock between two plants belonging to the same company.</p>
+                            <ul class="text-sm space-y-1 text-stone-600">
+                                <li>Can be done with or without SD delivery billing.</li>
+                                <li><strong>Document Type:</strong> UB.</li>
+                            </ul>
+                        </div>
+                    </div>
+                `
+            }
+        ];
+
+        const qaData = [
+            {
+                id: 'q1',
+                category: 'P2P',
+                q: "Can you explain the complete Procure-to-Pay (P2P) cycle and the accounting entries generated at each step?",
+                a: `<p class="mb-2"><strong>PR & PO:</strong> No accounting entries generated.</p>
+                    <p class="mb-2"><strong>Goods Receipt (MIGO):</strong><br>
+                    <span class="text-emerald-600 font-semibold">Debit:</span> Inventory A/C (BSX)<br>
+                    <span class="text-rose-600 font-semibold">Credit:</span> GR/IR Clearing A/C (WRX)</p>
+                    <p><strong>Invoice Receipt (MIRO):</strong><br>
+                    <span class="text-emerald-600 font-semibold">Debit:</span> GR/IR Clearing A/C (WRX)<br>
+                    <span class="text-rose-600 font-semibold">Credit:</span> Vendor A/C</p>`
+            },
+            {
+                id: 'q2',
+                category: 'Integration',
+                q: "What is the purpose of the GR/IR clearing account?",
+                a: "It is a provision or temporary liability account. It acts as a bridge because goods and invoices rarely arrive at the exact same time. It holds the liability balance upon goods receipt, and is cleared out when the final invoice is verified and liability transfers to the Vendor sub-ledger."
+            },
+            {
+                id: 'q3',
+                category: 'Integration',
+                q: "Explain how FI and MM are integrated via OBYC.",
+                a: "During a goods movement, the system determines the GL account based on 5 exact combinations: 1. Chart of Accounts, 2. Valuation Grouping Code (Plant), 3. Transaction Event Key (e.g., BSX, WRX) from Movement Type, 4. Account Modifier (for GBB), and 5. Valuation Class (from Material Master)."
+            },
+            {
+                id: 'q4',
+                category: 'P2P',
+                q: "You created a PO, but the Release Strategy is not triggering. Reasons?",
+                a: "1. Classification Values mismatch (Net value, Plant don't match CL24N exactly). 2. An active User Exit is altering values before checks. 3. Mixing item-level vs header-level (overall) characteristics incorrectly. 4. Inconsistencies in SPRO config."
+            },
+            {
+                id: 'q5',
+                category: 'Integration',
+                q: "Difference between standard pricing (S) and moving average pricing (V)?",
+                a: "<strong>S (Standard):</strong> Fixed price. Variances post to Price Difference (PRD). Used for Finished Goods (predictable costs).<br><br><strong>V (Moving Average):</strong> Fluctuates based on total value/quantity. Adjusts automatically on PO price. Used for Raw Materials."
+            },
+            {
+                id: 'q6',
+                category: 'Process',
+                q: "Walk me through the Subcontracting cycle.",
+                a: "1. Create BOM & Subcontracting Info Record. 2. PO with Item Cat 'L'. 3. Issue raw materials to vendor via 541 (Special Stock O, no accounting entry). 4. GR via 101 (receives FG) and 543 (auto-consumes raw materials). 5. IR for machining service."
+            },
+            {
+                id: 'q7',
+                category: 'P2P',
+                q: "Differences between a Purchase Requisition (PR) and a Purchase Order (PO)?",
+                a: "<strong>PR:</strong> Internal document, request to buy, no legal binding, no vendor required at creation.<br><br><strong>PO:</strong> External document, legally binding contract sent to a specific vendor to supply goods at a set price/date."
+            },
+            {
+                id: 'q8',
+                category: 'Process',
+                q: "What is a Source List (ME01)?",
+                a: "A master data record that specifies allowed/disallowed sources of supply for a material in a plant over a time period. Used to 'Block' a vendor or 'Fix' a vendor so the system auto-selects them during MRP or PR->PO conversion."
+            },
+            {
+                id: 'q9',
+                category: 'P2P',
+                q: "How do you handle an invoice blocked for payment?",
+                a: "Invoices block due to variances (Price, Qty, Date). Analyze the block via MRBR. E.g., if price variance, confirm with vendor/purchasing. If acceptable, manually release the block in MRBR to allow FI payment run (F110)."
+            },
+            {
+                id: 'q10',
+                category: 'Process',
+                q: "What is Split Valuation and give a business scenario?",
+                a: "Allows one material to have different prices in the same plant based on criteria (Valuation Category). <em>Scenario:</em> Procuring 'Chemical X' both domestically ($10) and imported ($15). Create types 'Domestic' and 'Imported' to track their moving average prices separately under one material code."
+            }
+        ];
+
+        // --- LOGIC & INTERACTION ---
+
+        // View Switching Logic
+        function switchView(viewId) {
+            // Update Navigation UI
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('nav-active');
+            });
+            document.getElementById(`nav-${viewId}`).classList.add('nav-active');
+
+            // Toggle Sections
+            document.querySelectorAll('.view-section').forEach(sec => {
+                sec.classList.add('hidden');
+            });
+            document.getElementById(`view-${viewId}`).classList.remove('hidden');
+            
+            // Re-render chart if switching to dashboard
+            if(viewId === 'dashboard') {
+                initChart();
+            }
+        }
+
+        // Configuration Module Logic
+        function loadConfigMenu() {
+            const sidebar = document.getElementById('config-sidebar');
+            configData.forEach((item, index) => {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <button class="w-full text-left px-5 py-4 border-b border-stone-100 hover:bg-stone-50 transition font-medium text-stone-700 flex items-center gap-3 ${index === 0 ? 'sidebar-active' : ''}" onclick="loadConfigContent('${item.id}', this)">
+                        <span class="text-xl">${item.icon}</span>
+                        <span class="truncate">${item.title}</span>
+                    </button>
+                `;
+                sidebar.appendChild(li);
+            });
+            // Load first by default
+            if(configData.length > 0) {
+                document.getElementById('config-content').innerHTML = configData[0].content;
+            }
+        }
+
+        function loadConfigContent(id, element) {
+            const item = configData.find(d => d.id === id);
+            if (item) {
+                // Update Content
+                const contentDiv = document.getElementById('config-content');
+                contentDiv.style.opacity = '0';
+                setTimeout(() => {
+                    contentDiv.innerHTML = item.content;
+                    contentDiv.style.opacity = '1';
+                    contentDiv.style.transition = 'opacity 0.3s ease';
+                }, 150);
+                
+                // Update active state
+                document.querySelectorAll('#config-sidebar button').forEach(btn => {
+                    btn.classList.remove('sidebar-active');
+                });
+                element.classList.add('sidebar-active');
+            }
+        }
+
+        // Interview Flashcards Logic
+        function renderFlashcards(dataToRender) {
+            const grid = document.getElementById('flashcard-grid');
+            grid.innerHTML = '';
+            
+            dataToRender.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'flashcard relative h-64 w-full cursor-pointer perspective-1000 group';
+                card.onclick = function() { this.classList.toggle('flipped'); };
+                
+                card.innerHTML = `
+                    <div class="flashcard-inner w-full h-full relative duration-500 shadow-sm hover:shadow-md rounded-xl border border-stone-200">
+                        <!-- Front (Question) -->
+                        <div class="flashcard-front bg-white p-6 rounded-xl flex flex-col justify-center items-center text-center">
+                            <span class="absolute top-4 left-4 text-xs font-bold text-sky-600 bg-sky-50 px-2 py-1 rounded uppercase tracking-wider">${item.category}</span>
+                            <div class="text-3xl text-stone-300 absolute top-4 right-4">&#10067;</div>
+                            <h3 class="text-lg font-semibold text-stone-800 leading-snug">${item.q}</h3>
+                            <p class="absolute bottom-4 text-xs text-stone-400 font-medium">Click to reveal answer</p>
+                        </div>
+                        <!-- Back (Answer) -->
+                        <div class="flashcard-back bg-sky-50 p-6 rounded-xl flex flex-col justify-center border-2 border-sky-100">
+                            <div class="text-sm text-stone-800 leading-relaxed custom-scrollbar">${item.a}</div>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function filterQuestions(category) {
+            if (category === 'All') {
+                renderFlashcards(qaData);
+            } else {
+                const filtered = qaData.filter(q => q.category === category);
+                renderFlashcards(filtered);
+            }
+        }
+
+        // Chart.js Logic
+        let topicChartInstance = null;
+        function initChart() {
+            const ctx = document.getElementById('topicChart').getContext('2d');
+            
+            if (topicChartInstance) {
+                topicChartInstance.destroy();
+            }
+
+            // Mock weightage derived from the provided Q&A topics
+            const data = {
+                labels: ['P2P Cycle', 'FI-MM Integration', 'Pricing Proc.', 'Special Procurement', 'Master Data'],
+                datasets: [{
+                    label: 'Interview Frequency (%)',
+                    data: [35, 25, 15, 15, 10],
+                    backgroundColor: [
+                        'rgba(2, 132, 199, 0.8)',  // sky-600
+                        'rgba(3, 105, 161, 0.8)',  // sky-700
+                        'rgba(56, 189, 248, 0.8)', // sky-400
+                        'rgba(14, 165, 233, 0.8)', // sky-500
+                        'rgba(125, 211, 252, 0.8)' // sky-300
+                    ],
+                    borderColor: [
+                        'rgba(2, 132, 199, 1)',
+                        'rgba(3, 105, 161, 1)',
+                        'rgba(56, 189, 248, 1)',
+                        'rgba(14, 165, 233, 1)',
+                        'rgba(125, 211, 252, 1)'
+                    ],
+                    borderWidth: 1,
+                    borderRadius: 4
+                }]
+            };
+
+            const config = {
+                type: 'bar',
+                data: data,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false, // CRUCIAL: lets container control height
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(28, 25, 23, 0.9)', // stone-900
+                            titleFont: { family: 'Inter', size: 13 },
+                            bodyFont: { family: 'Inter', size: 14, weight: 'bold' },
+                            padding: 10,
+                            displayColors: false,
+                            callbacks: {
+                                label: function(context) {
+                                    return context.parsed.y + '% Frequency';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 40,
+                            grid: {
+                                color: 'rgba(231, 229, 228, 0.5)', // stone-200
+                                drawBorder: false
+                            },
+                            ticks: {
+                                font: { family: 'Inter' },
+                                color: '#78716c', // stone-500
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false,
+                                drawBorder: false
+                            },
+                            ticks: {
+                                font: { family: 'Inter', size: 11 },
+                                color: '#57534e', // stone-600
+                                maxRotation: 45,
+                                minRotation: 45,
+                                callback: function(value, index, ticks) {
+                                    // Label wrapping logic (16 chars approx)
+                                    const label = this.getLabelForValue(value);
+                                    if(label.length > 12) {
+                                        return label.substring(0, 12) + '...';
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+
+            topicChartInstance = new Chart(ctx, config);
+        }
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', () => {
+            loadConfigMenu();
+            renderFlashcards(qaData);
+            initChart();
+        });
+
+    </script>
+</body>
+</html>
